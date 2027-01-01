@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>YEG Live Reimagined · Private preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 80% 0,#302237,transparent 60%),#0e1218;color:#f5edda;font:17px/1.55 system-ui,sans-serif;padding:26px}
+main{width:min(100%,630px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;font: bold 12px/1.5 monospace;letter-spacing:.12em;text-transform:uppercase}
+header{border-bottom:1px solid #635648;padding-bottom:20px;color:#e8b051}header b{font:900 23px system-ui;letter-spacing:-1px;color:#fff}i{color:#ffbb45;font-style:normal}
+h1{font:normal clamp(42px,7vw,76px)/1 Georgia,serif;letter-spacing:-.045em;margin:46px 0 25px}em{color:#ffbe51}p{color:#d2d5dc;max-width:54ch}form{margin-top:32px}label{font-weight:600;font-size:14px}section{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}input,button{padding:15px;border-radius:7px;font:inherit}input{background:#181e29;border:1px solid #788190;color:white;flex:1;min-width:0;width:100%}button{background:#ffbc4d;color:#15171d;font-weight:bold;border:0;cursor:pointer}button:hover{background:#ffd28a}footer{border-top:1px dashed #625445;padding-top:16px;color:#adb6c5;font-size:11px}output{display:block;min-height:42px;color:#ffc98e;font-size:14px;padding-top:5px}@media(max-width:480px){section{display:grid;grid-template-columns:100%}header,footer{font-size:10px}h1{margin-top:32px}}
+</style></head><body><main>
+<header><b>YEG <i>LIVE</i></b> Edmonton · Private preview</header>
+<h1>What if YEG Live<br>were <em>still around?</em></h1>
+<p>Over the holidays I gave three local AI collaborators twelve archived pages from 2019 and asked them to imagine a night out in Edmonton today.</p>
+<p>If you helped build YEG Live, put on a show or came through the doors, I’d love to know what feels familiar and what we missed. &nbsp;— Chris</p>
+<form id="gate" method="post"><label for="pass">Preview password</label><section><input id="pass" type="password" autocomplete="current-password" required><button>Come on in →</button></section><output role="status"></output></form>
+<footer>YEG Live Reimagined <span>Demo · No real tickets</span></footer>
+<noscript>Enable JavaScript to open this preview.</noscript></main>
+<script>(()=>{
+const salt='7esriAs9P69Az20eYx6VrQ==', slot='yeg-preview-'+salt, decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), enc=new TextEncoder();
+const form=document.querySelector('form'),msg=document.querySelector('output'),box=document.querySelector('input');
+async function unlock(saved){
+ form.querySelector('button').disabled=true;
+ try{
+ if(!crypto.subtle||!window.DecompressionStream)throw Error('Use a recent browser on HTTPS or localhost.');
+ let raw=saved;
+ if(!raw){
+ const base=await crypto.subtle.importKey('raw',enc.encode(box.value),'PBKDF2',false,['deriveBits']);
+ raw=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:decode(salt),iterations:600000},base,256))));
+ }
+ const key=await crypto.subtle.importKey('raw',decode(raw),'AES-GCM',false,['decrypt']);
+ const res=await fetch('index.html.bin',{cache:'no-store'});
+ if(!res.ok)throw Error('The preview file is unavailable. Please reload.');
+ const b=new Uint8Array(await res.arrayBuffer());
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:enc.encode('lab/index.html')},key,b.slice(12));
+ const html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ try{sessionStorage.setItem(slot,raw)}catch{}
+ box.value='';document.open();document.write(html);document.close();
+ }catch(e){msg.textContent=e.name==='OperationError'?'Couldn’t unlock this page. Check your password.':e.message;box.focus();form.querySelector('button').disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();msg.textContent='Opening…';unlock(null)};
+try{const last=sessionStorage.getItem(slot);if(last){msg.textContent='Opening…';unlock(last)}}catch{}
+})();</script></body></html>
